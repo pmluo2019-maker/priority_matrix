@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>要事罗盘 · 德鲁克要事优先</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDECE6; --surface:#FFFFFF; --surface-2:#F6F5F0;
+  --ink:#23211B; --ink-2:#5C594F; --ink-3:#8E8B80;
+  --line:#E2DFD5; --line-2:#D2CEC1;
+  --accent:#1F7A66; --accent-dk:#0F6E56; --accent-hi:#E1F2EC;
+  --q2:#1F7A66; --q1:#BA7517; --q3:#3D7EA6; --q4:#9A8F86;
+  --danger:#C25B4E;
+  --r:14px; --num:'Space Grotesk',-apple-system,sans-serif;
+  --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+.num{font-family:var(--num); font-feature-settings:"tnum"; letter-spacing:-.01em}
+body{
+  font-family:var(--sans); color:var(--ink);
+  background:#D9D7CD; background-image:radial-gradient(120% 60% at 50% -10%, #E5E3D8 0%, #D9D7CD 60%);
+  display:flex; justify-content:center;
+}
+.app{
+  width:100%; max-width:430px; height:100dvh; position:relative;
+  background:var(--bg); display:flex; flex-direction:column; overflow:hidden;
+  box-shadow:0 24px 60px rgba(40,36,26,.22);
+}
+.statusbar{height:env(safe-area-inset-top,0)}
+.topbar{padding:14px 20px 10px; display:flex; align-items:flex-end; justify-content:space-between; background:var(--bg)}
+.brand .name{font-size:21px; font-weight:600; letter-spacing:.5px; display:flex; align-items:center; gap:8px}
+.brand .mark{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--accent); position:relative}
+.brand .mark::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:var(--accent);left:50%;top:50%;transform:translate(-50%,-50%)}
+.brand .sub{font-size:11.5px; color:var(--ink-3); letter-spacing:.3px; margin-top:2px}
+
+.scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 16px 100px}
+.scroll.dock-pad{padding-bottom:150px}
+.view{display:none; animation:fade .32s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:16px}
+.card + .card{margin-top:12px}
+.eyebrow{font-size:11px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-3)}
+.lead{font-size:13px;color:var(--ink-2);line-height:1.6;margin-top:8px}
+.lead b{color:var(--accent-dk);font-weight:600}
+
+/* ---------- matrix ---------- */
+.m-hint{display:flex; justify-content:space-between; font-size:11px; color:var(--ink-3); margin:2px 4px 10px}
+.matrix{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.cell{border:1px solid var(--line); border-radius:14px; padding:12px; min-height:150px; display:flex; flex-direction:column; background:var(--surface)}
+.cell.q2{background:var(--accent-hi); border-color:var(--accent); border-width:1.5px}
+.cell-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:9px}
+.cell-name{font-size:15px; font-weight:600; display:flex; align-items:center; gap:6px}
+.cell-name .dot{width:9px;height:9px;border-radius:50%}
+.cell-name .star{color:var(--accent)}
+.cell-sub{font-size:10.5px; color:var(--ink-3); margin-top:2px}
+.cell-count{font-family:var(--num); font-size:13px; font-weight:600; color:#fff; min-width:22px; height:22px; padding:0 6px; border-radius:11px; display:grid; place-items:center}
+.chips{flex:1; display:flex; flex-direction:column; gap:6px; align-content:flex-start}
+.chip{font-size:12px; padding:7px 9px; border:1px solid; border-left-width:3px; border-radius:8px; background:var(--surface);
+  cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.2}
+.cell.q2 .chip{background:#fff}
+.chip.done{opacity:.5; text-decoration:line-through}
+.empty-hint{font-size:11px; color:var(--ink-3); padding:4px 0}
+.cell-act{font-size:10.5px; color:var(--ink-3); margin-top:9px}
+.cell.q2 .cell-act{color:var(--accent-dk); font-weight:600}
+
+/* ---------- priorities ---------- */
+.prio{display:flex; gap:12px; align-items:flex-start; padding:14px; border:1.5px solid var(--accent); background:var(--accent-hi); border-radius:13px; margin-bottom:10px}
+.prio .rank{font-family:var(--num); font-size:24px; font-weight:600; color:var(--accent); line-height:1; flex:0 0 auto; width:26px}
+.prio .body{flex:1; min-width:0}
+.prio .txt{font-size:15px; font-weight:600; line-height:1.4}
+.prio .qd{font-size:11px; color:var(--accent-dk); margin-top:4px}
+.prio .reserve{margin-top:9px; border:1px solid var(--accent); background:#fff; color:var(--accent-dk);
+  border-radius:9px; padding:7px 11px; font-size:12px; font-weight:600; font-family:var(--sans); cursor:pointer;
+  display:inline-flex; align-items:center; gap:6px}
+.prio .reserve:active{transform:scale(.97)}
+.rowitem{display:flex; align-items:center; gap:11px; padding:12px 14px; background:var(--surface); border:1px solid var(--line);
+  border-radius:12px; margin-bottom:8px}
+.rowitem .qdot{width:9px;height:9px;border-radius:50%; flex:0 0 auto}
+.rowitem .rtxt{flex:1; min-width:0; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rowitem .rsub{font-size:11px;color:var(--ink-3);margin-top:1px}
+.rowitem .startoggle{flex:0 0 auto; border:none; background:none; cursor:pointer; color:var(--line-2); font-size:20px; padding:2px}
+.rowitem .startoggle.on{color:var(--accent)}
+.section-t{font-size:13px; font-weight:600; margin:20px 4px 12px; color:var(--ink-2)}
+
+/* ---------- abandon ---------- */
+.test{display:flex; gap:11px; align-items:flex-start; padding:14px; border:1px solid var(--line); border-radius:13px; background:var(--surface); margin-bottom:10px}
+.test .body{flex:1; min-width:0}
+.test .txt{font-size:15px; font-weight:600; line-height:1.4}
+.test .ask{font-size:12px; color:var(--ink-2); margin-top:7px; line-height:1.5; font-style:italic}
+.test .acts{display:flex; gap:8px; margin-top:11px}
+.test .acts button{border-radius:9px; padding:8px 14px; font-size:12.5px; font-weight:600; font-family:var(--sans); cursor:pointer; border:1px solid}
+.btn-drop{border-color:var(--danger); color:var(--danger); background:#fff}
+.btn-deleg{border-color:var(--q3); color:var(--q3); background:#fff}
+.btn-keep{border-color:var(--line); color:var(--ink-3); background:#fff}
+.handled{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--surface-2);border-radius:11px;margin-bottom:8px;font-size:13px;color:var(--ink-3)}
+.handled .tag{font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:7px}
+.handled .undo{margin-left:auto;border:none;background:none;color:var(--accent-dk);font-size:12px;cursor:pointer;font-family:var(--sans)}
+.handled .htxt{text-decoration:line-through}
+
+/* ---------- dock + tabs ---------- */
+.record-dock{position:absolute; left:0; right:0; z-index:25; padding:0 16px; pointer-events:none; bottom:calc(64px + env(safe-area-inset-bottom,0))}
+.record-dock::before{content:""; position:absolute; left:0; right:0; bottom:-18px; height:84px; z-index:-1; background:linear-gradient(to top, var(--bg) 38%, rgba(237,236,230,0))}
+.record-dock.hide{display:none}
+.btn-primary{width:100%; border:none; border-radius:var(--r); cursor:pointer; background:linear-gradient(180deg,#2A2720,#1C1A14); color:#EDE9DF;
+  padding:15px; font-size:15px; font-weight:600; font-family:var(--sans); display:flex; align-items:center; justify-content:center; gap:9px; letter-spacing:.5px;
+  pointer-events:auto; box-shadow:0 10px 26px rgba(28,25,18,.26)}
+.btn-primary:active{transform:scale(.985)}
+.btn-primary svg{stroke:var(--accent-hi)}
+.tabbar{position:absolute; left:0; right:0; bottom:0; z-index:30; display:flex; background:rgba(237,236,230,.92); backdrop-filter:blur(12px);
+  border-top:1px solid var(--line); padding:8px 0 calc(8px + env(safe-area-inset-bottom,0))}
+.tab{flex:1; background:none; border:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--ink-3); font-family:var(--sans)}
+.tab svg{width:23px;height:23px}
+.tab .lb{font-size:10.5px}
+.tab.active{color:var(--ink)}
+.tab.active .lb{font-weight:600}
+
+/* ---------- sheet ---------- */
+.scrim{position:absolute; inset:0; background:rgba(28,25,18,.42); z-index:40; opacity:0; pointer-events:none; transition:opacity .3s}
+.scrim.show{opacity:1; pointer-events:auto}
+.sheet{position:absolute; left:0; right:0; bottom:0; z-index:50; background:var(--surface); border-radius:22px 22px 0 0;
+  padding:8px 20px calc(24px + env(safe-area-inset-bottom,0)); transform:translateY(102%);
+  transition:transform .34s cubic-bezier(.32,.72,0,1); max-height:92%; overflow-y:auto}
+.sheet.show{transform:translateY(0)}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line-2);margin:6px auto 14px}
+.sheet h3{font-size:17px; font-weight:600}
+.mic-wrap{display:flex; flex-direction:column; align-items:center; gap:10px; margin:16px 0 14px}
+.mic{width:72px;height:72px;border-radius:50%; border:none; cursor:pointer; background:linear-gradient(180deg,#2A2720,#1A1812); color:var(--accent-hi); display:grid;place-items:center}
+.mic svg{width:28px;height:28px}
+.mic:active{transform:scale(.95)}
+.mic.live{background:linear-gradient(180deg,var(--accent),var(--accent-dk)); color:#fff; animation:miclive 1.4s infinite}
+@keyframes miclive{0%{box-shadow:0 0 0 0 rgba(31,122,102,.5)}70%{box-shadow:0 0 0 16px rgba(31,122,102,0)}100%{box-shadow:0 0 0 0 rgba(31,122,102,0)}}
+.mic-hint{font-size:12.5px; color:var(--ink-3); min-height:18px; text-align:center}
+.note-input{width:100%; border:1px solid var(--line); border-radius:12px; background:var(--surface-2); padding:12px; font-family:var(--sans); font-size:15px; color:var(--ink); resize:none; line-height:1.5; min-height:54px}
+.note-input:focus{outline:none; border-color:var(--accent); background:#fff}
+.ai-row{display:flex; align-items:center; gap:10px; margin-top:10px}
+.ai-btn{border:1px solid var(--accent); background:var(--accent-hi); color:var(--accent-dk); border-radius:20px; padding:7px 13px; font-size:12.5px; font-weight:600; font-family:var(--sans); cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap}
+.ai-btn:active{transform:scale(.96)}
+.ai-btn:disabled{opacity:.5}
+.ai-status{font-size:12px; color:var(--ink-3); line-height:1.4}
+.ai-status b{color:var(--accent-dk); font-weight:600}
+.switch-row{display:flex; align-items:center; justify-content:space-between; padding:14px 0; border-bottom:1px solid var(--line)}
+.sw-label{font-size:15px; font-weight:600}
+.sw-hint{font-size:11.5px; color:var(--ink-3); margin-top:2px}
+.switch{position:relative; display:inline-block; width:46px; height:28px; flex:0 0 auto}
+.switch input{opacity:0; width:0; height:0}
+.switch span{position:absolute; inset:0; background:var(--line-2); border-radius:28px; transition:.2s; cursor:pointer}
+.switch span:before{content:""; position:absolute; width:22px; height:22px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s}
+.switch input:checked + span{background:var(--accent)}
+.switch input:checked + span:before{transform:translateX(18px)}
+.quad-live{margin-top:14px; border-radius:12px; padding:13px 15px; display:flex; align-items:center; gap:11px}
+.quad-live .qn{font-size:15px; font-weight:600}
+.quad-live .qs{font-size:11.5px; opacity:.85; margin-top:1px}
+.quad-live .qa{margin-left:auto; font-size:12px; font-weight:600}
+.sheet-actions{display:flex; gap:10px; margin-top:18px}
+.btn-save{flex:1; border:none; border-radius:13px; background:linear-gradient(180deg,#2A2720,#1A1812); color:#EDE9DF; padding:15px; font-size:15px; font-weight:600; font-family:var(--sans); cursor:pointer}
+.btn-save:active{transform:scale(.98)}
+.btn-save:disabled{opacity:.4}
+.btn-ghost{flex:0 0 auto; border:1px solid var(--line); background:var(--surface); border-radius:13px; padding:15px 16px; font-size:14px; font-family:var(--sans); cursor:pointer}
+.btn-ghost.del{color:var(--danger)}
+
+.toast{position:absolute; left:50%; bottom:96px; transform:translateX(-50%) translateY(12px); z-index:60; background:rgba(28,25,18,.94); color:#F0E9D6; font-size:13px; padding:11px 18px; border-radius:22px; opacity:0; pointer-events:none; transition:.28s; max-width:80%; text-align:center; line-height:1.4}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="statusbar"></div>
+  <div class="topbar">
+    <div class="brand">
+      <div class="name"><span class="mark"></span>要事罗盘</div>
+      <div class="sub" id="subLabel">德鲁克 · 要事优先 × 系统化抛弃</div>
+    </div>
+  </div>
+
+  <div class="scroll dock-pad">
+    <!-- ===== MATRIX ===== -->
+    <section class="view active" id="view-matrix">
+      <div class="card">
+        <div class="eyebrow">艾森豪威尔象限 · 重要 × 紧急</div>
+        <div class="m-hint" style="margin-top:10px"><span>↑ 越往上越重要</span><span>越往右越紧急 →</span></div>
+        <div class="matrix">
+          <div class="cell q2" id="cell-q2"></div>
+          <div class="cell q1" id="cell-q1"></div>
+          <div class="cell q4" id="cell-q4"></div>
+          <div class="cell q3" id="cell-q3"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="lead">德鲁克提醒：别让紧急的事赶走重要的事。<b>真正有效的人，把精力放在「重要但不紧急」的要事上</b>——那是不会自己冒头、却决定未来的事。</div>
+      </div>
+    </section>
+
+    <!-- ===== PRIORITIES ===== -->
+    <section class="view" id="view-prio">
+      <div class="card">
+        <div class="eyebrow">本周要事 · 只盯最关键的几件</div>
+        <div class="lead"><b>20% 的要事，决定 80% 的成果。</b>从重要的事里，最多挑 3 件本周死磕，其余先放着。</div>
+      </div>
+      <div id="prioStar"></div>
+      <div class="section-t">重要的事 · 点 ★ 升为本周要事</div>
+      <div id="prioRest"></div>
+    </section>
+
+    <!-- ===== ABANDON ===== -->
+    <section class="view" id="view-abandon">
+      <div class="card">
+        <div class="eyebrow">系统化抛弃 · 决定不做什么</div>
+        <div class="lead">德鲁克的检验：<b>“如果这件事现在还没开始，你今天还会重新开始它吗？”</b>答案若是否，就该抛弃或交出去。已处理 <b id="handledCount" class="num">0</b> 件。</div>
+      </div>
+      <div id="abandonOpen"></div>
+      <div class="section-t" id="handledTitle" style="display:none">已抛弃 / 已委派</div>
+      <div id="abandonHandled"></div>
+    </section>
+  </div>
+
+  <!-- add dock (matrix only) -->
+  <div class="record-dock" id="addDock">
+    <button class="btn-primary" id="addBtn">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-width="1.9" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+      添加要事
+    </button>
+  </div>
+
+  <nav class="tabbar">
+    <button class="tab active" data-view="matrix">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/></svg>
+      <span class="lb">罗盘</span>
+    </button>
+    <button class="tab" data-view="prio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>
+      <span class="lb">要事</span>
+    </button>
+    <button class="tab" data-view="abandon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/></svg>
+      <span class="lb">抛弃</span>
+    </button>
+  </nav>
+
+  <!-- scrim + task sheet -->
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="taskSheet">
+    <div class="grab"></div>
+    <h3 id="sheetTitle">添加要事</h3>
+    <div class="mic-wrap">
+      <button class="mic" id="micBtn" aria-label="语音录入">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></svg>
+      </button>
+      <div class="mic-hint" id="micHint">点击说出这件事</div>
+    </div>
+    <textarea class="note-input" id="taskInput" placeholder="也可以直接输入，例如「写决策工具 Q3 路线图」"></textarea>
+    <div class="ai-row">
+      <button class="ai-btn" id="aiBtn">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4z"/></svg>
+        AI 判断象限
+      </button>
+      <span class="ai-status" id="aiStatus"></span>
+    </div>
+    <div class="switch-row">
+      <div><div class="sw-label">重要</div><div class="sw-hint">对你的目标是否真的有分量</div></div>
+      <label class="switch"><input type="checkbox" id="swImp"><span></span></label>
+    </div>
+    <div class="switch-row">
+      <div><div class="sw-label">紧急</div><div class="sw-hint">是否有真实、临近的时间压力</div></div>
+      <label class="switch"><input type="checkbox" id="swUrg"><span></span></label>
+    </div>
+    <div class="quad-live" id="quadLive"></div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="doneBtn" style="display:none">完成</button>
+      <button class="btn-ghost del" id="delBtn" style="display:none">删除</button>
+      <button class="btn-save" id="saveBtn" disabled>保存</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- safe storage ---------- */
+const store = {
+  mem:{},
+  get(k){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return this.mem[k]??null; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ this.mem[k]=v; } }
+};
+
+/* ---------- model ---------- */
+const QUAD = {
+  q2:{key:'q2', name:'要事', sub:'重要 · 不紧急', action:'先做这里', color:'#1F7A66', deep:'#0F6E56', imp:true,  urg:false},
+  q1:{key:'q1', name:'危机', sub:'重要 · 紧急',   action:'立刻处理', color:'#BA7517', deep:'#854F0B', imp:true,  urg:true },
+  q3:{key:'q3', name:'委派', sub:'不重要 · 紧急', action:'交出去/压缩', color:'#3D7EA6', deep:'#185FA5', imp:false, urg:true },
+  q4:{key:'q4', name:'抛弃', sub:'不重要 · 不紧急', action:'果断抛弃', color:'#9A8F86', deep:'#5F5E5A', imp:false, urg:false},
+};
+function quad(t){ return t.important ? (t.urgent?'q1':'q2') : (t.urgent?'q3':'q4'); }
+function quadOf(imp,urg){ return imp ? (urg?'q1':'q2') : (urg?'q3':'q4'); }
+const esc = s => (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let S = load();
+function load(){
+  const saved = store.get('priorityMatrix');
+  if(saved && saved.tasks) return saved;
+  return seed();
+}
+function seed(){
+  const raw=[
+    {text:'写决策工具 Q3 路线图', important:true,  urgent:false, star:true},
+    {text:'梳理时间金币埋点方案', important:true,  urgent:false, star:true},
+    {text:'和导师约下季度规划',   important:true,  urgent:false},
+    {text:'处理线上反馈 bug',     important:true,  urgent:true },
+    {text:'准备明早产品评审',     important:true,  urgent:true },
+    {text:'回复合作方邮件',       important:false, urgent:true },
+    {text:'填写本周周报',         important:false, urgent:true },
+    {text:'刷行业群消息',         important:false, urgent:false},
+    {text:'调 PPT 模板配色',      important:false, urgent:false},
+  ];
+  const tasks = raw.map((t,i)=>({id:'t'+(i+1), text:t.text, important:t.important, urgent:t.urgent, star:!!t.star, status:'open'}));
+  return { tasks, seq:tasks.length };
+}
+function save(){ store.set('priorityMatrix', S); }
+function newId(){ S.seq=(S.seq||0)+1; return 't'+S.seq; }
+
+/* ---------- LLM via shared /llm Pages Function (no frontend key) ---------- */
+/* 复用决策工具/时间金币同一个 /llm 代理（同一 Pages 项目下）。
+   若你的 /llm 用单轮简写 {system, prompt}，把下面 body 换成 {system, prompt:user} 即可。 */
+const LLM_ENDPOINT = '/llm';
+function extractText(d){
+  if(!d) return '';
+  if(typeof d==='string') return d;
+  if(d.text) return d.text;
+  if(d.choices && d.choices[0]) return d.choices[0].message?.content || d.choices[0].text || '';
+  if(Array.isArray(d.content)) return d.content.map(x=>x.text||'').join('');
+  if(typeof d.content==='string') return d.content;
+  return '';
+}
+async function llm(system, user, json=false){
+  const body={ model:'deepseek-v4-pro', messages:[{role:'system',content:system},{role:'user',content:user}], temperature:0.2, max_tokens:200 };
+  if(json) body.response_format={type:'json_object'};
+  const res=await fetch(LLM_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!res.ok) throw new Error('llm '+res.status);
+  return extractText(await res.json()).trim();
+}
+async function predictQuad(text){
+  const sys=`你是要事优先助手。根据用户描述的一件待办，判断它的「重要」与「紧急」，只返回 JSON，不要多余内容。
+重要=对长期目标真有分量；紧急=有真实、临近的时间压力。
+返回格式：{"important":true/false,"urgent":true/false,"why":"<不超过12字理由>"}`;
+  const raw=await llm(sys,text,true);
+  const o=JSON.parse(raw.replace(/```json|```/g,'').trim());
+  return { important:!!o.important, urgent:!!o.urgent, why:o.why||'' };
+}
+async function runPredict(){
+  const text=document.getElementById('taskInput').value.trim();
+  const status=document.getElementById('aiStatus'), btn=document.getElementById('aiBtn');
+  if(!text){ status.textContent='先说点或写点什么'; return; }
+  status.textContent='AI 正在判断…'; btn.disabled=true;
+  try{
+    const o=await predictQuad(text);
+    document.getElementById('swImp').checked=o.important;
+    document.getElementById('swUrg').checked=o.urgent;
+    syncQuadLive();
+    const q=QUAD[quadOf(o.important,o.urgent)];
+    status.innerHTML=`AI 判为 <b>${q.name}</b>（${q.sub}）${o.why?' · '+o.why:''}，可直接调整`;
+  }catch(e){ status.textContent='AI 暂不可用，手动拨动开关即可'; }
+  finally{ btn.disabled=false; }
+}
+
+/* ---------- render: matrix ---------- */
+function openTasks(q){ return S.tasks.filter(t=>t.status==='open' && quad(t)===q); }
+function renderMatrix(){
+  ['q1','q2','q3','q4'].forEach(q=>{
+    const m=QUAD[q], ts=openTasks(q), cell=document.getElementById('cell-'+q);
+    const chips = ts.length
+      ? ts.map(t=>`<div class="chip" data-id="${t.id}" style="border-color:${m.color}">${esc(t.text)}</div>`).join('')
+      : '<div class="empty-hint">暂无</div>';
+    cell.innerHTML=`
+      <div class="cell-head">
+        <div>
+          <div class="cell-name">${q==='q2'?'<span class="star">★</span>':`<span class="dot" style="background:${m.color}"></span>`}${m.name}</div>
+          <div class="cell-sub">${m.sub}</div>
+        </div>
+        <div class="cell-count" style="background:${m.color}">${ts.length}</div>
+      </div>
+      <div class="chips">${chips}</div>
+      <div class="cell-act">${m.action}</div>`;
+  });
+  document.querySelectorAll('.chip[data-id]').forEach(el=> el.onclick=()=>openTask(el.dataset.id));
+}
+
+/* ---------- render: priorities ---------- */
+function renderPrio(){
+  const focus=S.tasks.filter(t=>t.status==='open' && (quad(t)==='q1'||quad(t)==='q2'));
+  const starred=focus.filter(t=>t.star), rest=focus.filter(t=>!t.star);
+  const starBox=document.getElementById('prioStar');
+  starBox.innerHTML = starred.length
+    ? starred.map((t,i)=>{
+        const m=QUAD[quad(t)];
+        return `<div class="prio">
+          <div class="rank">${i+1}</div>
+          <div class="body">
+            <div class="txt">${esc(t.text)}</div>
+            <div class="qd">${m.name} · ${m.sub}</div>
+            <button class="reserve" data-reserve="${t.id}">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              送进时间金币，守一个整块
+            </button>
+          </div>
+          <button class="startoggle on" data-star="${t.id}">★</button>
+        </div>`;
+      }).join('')
+    : '<div class="card" style="color:var(--ink-3);font-size:13px">还没选定本周要事。从下面点 ★ 选出最多 3 件。</div>';
+  const restBox=document.getElementById('prioRest');
+  restBox.innerHTML = rest.length
+    ? rest.map(t=>{
+        const m=QUAD[quad(t)];
+        return `<div class="rowitem">
+          <span class="qdot" style="background:${m.color}"></span>
+          <div style="flex:1;min-width:0"><div class="rtxt">${esc(t.text)}</div><div class="rsub">${m.name} · ${m.sub}</div></div>
+          <button class="startoggle" data-star="${t.id}">☆</button>
+        </div>`;
+      }).join('')
+    : '<div style="color:var(--ink-3);font-size:13px;padding:4px">重要的事都已升为要事。</div>';
+  document.querySelectorAll('[data-star]').forEach(b=> b.onclick=()=>toggleStar(b.dataset.star));
+  document.querySelectorAll('[data-reserve]').forEach(b=> b.onclick=()=>reserve(b.dataset.reserve));
+}
+function toggleStar(id){
+  const t=S.tasks.find(x=>x.id===id); if(!t) return;
+  if(!t.star){
+    const n=S.tasks.filter(x=>x.status==='open' && x.star).length;
+    if(n>=3){ toast('最多盯 3 件要事，先放下一件再加'); return; }
+  }
+  t.star=!t.star; save(); renderPrio();
+}
+function reserve(id){
+  const t=S.tasks.find(x=>x.id===id); if(!t) return;
+  toast('已标记为本周要事 · 去「时间金币」为它守一个整块');
+}
+
+/* ---------- render: abandon ---------- */
+function renderAbandon(){
+  const open=S.tasks.filter(t=>t.status==='open' && (quad(t)==='q3'||quad(t)==='q4'));
+  const handled=S.tasks.filter(t=>t.status==='dropped'||t.status==='delegated');
+  document.getElementById('handledCount').textContent=handled.length;
+  const box=document.getElementById('abandonOpen');
+  box.innerHTML = open.length
+    ? open.map(t=>{
+        const q=quad(t);
+        const deleg = q==='q3' ? `<button class="btn-deleg" data-deleg="${t.id}">委派出去</button>` : '';
+        return `<div class="test">
+          <div class="body">
+            <div class="txt">${esc(t.text)}</div>
+            <div class="ask">${QUAD[q].name} · 如果现在还没开始，你今天还会重新开始它吗？</div>
+            <div class="acts">
+              <button class="btn-drop" data-drop="${t.id}">抛弃</button>
+              ${deleg}
+              <button class="btn-keep" data-keep="${t.id}">先留着</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="card" style="color:var(--ink-3);font-size:13px">没有待抛弃的事，清爽。</div>';
+  const ht=document.getElementById('handledTitle'), hbox=document.getElementById('abandonHandled');
+  ht.style.display = handled.length?'block':'none';
+  hbox.innerHTML = handled.map(t=>{
+    const isDrop=t.status==='dropped';
+    return `<div class="handled">
+      <span class="tag" style="background:${isDrop?'rgba(194,91,78,.14)':'rgba(61,126,166,.14)'};color:${isDrop?'var(--danger)':'var(--q3)'}">${isDrop?'已抛弃':'已委派'}</span>
+      <span class="htxt">${esc(t.text)}</span>
+      <button class="undo" data-undo="${t.id}">撤销</button>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('[data-drop]').forEach(b=> b.onclick=()=>setStatus(b.dataset.drop,'dropped','已抛弃，省下精力给要事'));
+  document.querySelectorAll('[data-deleg]').forEach(b=> b.onclick=()=>setStatus(b.dataset.deleg,'delegated','已委派出去'));
+  document.querySelectorAll('[data-keep]').forEach(b=> b.onclick=()=>toast('先留着——但记得它没在为你的目标加分'));
+  document.querySelectorAll('[data-undo]').forEach(b=> b.onclick=()=>setStatus(b.dataset.undo,'open',''));
+}
+function setStatus(id,st,msg){
+  const t=S.tasks.find(x=>x.id===id); if(!t) return;
+  t.status=st; save(); renderAbandon(); renderMatrix(); if(msg) toast(msg);
+}
+
+/* ---------- task sheet ---------- */
+let editId=null;
+function openTask(id){
+  editId=id||null;
+  const t=id?S.tasks.find(x=>x.id===id):null;
+  document.getElementById('sheetTitle').textContent = id?'编辑这件事':'添加要事';
+  document.getElementById('taskInput').value = t?t.text:'';
+  document.getElementById('swImp').checked = t?t.important:false;
+  document.getElementById('swUrg').checked = t?t.urgent:false;
+  document.getElementById('micHint').textContent='点击说出这件事';
+  document.getElementById('aiStatus').textContent='';
+  document.getElementById('doneBtn').style.display = id?'block':'none';
+  document.getElementById('delBtn').style.display = id?'block':'none';
+  syncQuadLive(); updateSave();
+  showSheet();
+}
+function syncQuadLive(){
+  const imp=document.getElementById('swImp').checked, urg=document.getElementById('swUrg').checked;
+  const m=QUAD[quadOf(imp,urg)], el=document.getElementById('quadLive');
+  el.style.background = m.color+'1f';
+  el.innerHTML=`<div><div class="qn" style="color:${m.deep}">${m.name}</div><div class="qs" style="color:${m.deep}">${m.sub}</div></div><div class="qa" style="color:${m.deep}">${m.action}</div>`;
+}
+function updateSave(){ document.getElementById('saveBtn').disabled = !document.getElementById('taskInput').value.trim(); }
+function saveTask(){
+  const text=document.getElementById('taskInput').value.trim(); if(!text) return;
+  const imp=document.getElementById('swImp').checked, urg=document.getElementById('swUrg').checked;
+  if(editId){
+    const t=S.tasks.find(x=>x.id===editId); t.text=text; t.important=imp; t.urgent=urg;
+  } else {
+    S.tasks.push({id:newId(), text, important:imp, urgent:urg, star:false, status:'open'});
+  }
+  save(); hideSheet(); renderAll(); toast(editId?'已更新':'已加入罗盘');
+}
+function doneTask(){ if(editId){ const t=S.tasks.find(x=>x.id===editId); t.status='done'; save(); hideSheet(); renderAll(); toast('完成，干得好'); } }
+function delTask(){ if(editId){ S.tasks=S.tasks.filter(x=>x.id!==editId); save(); hideSheet(); renderAll(); toast('已删除'); } }
+
+/* ---------- voice ---------- */
+let recog=null, recognizing=false;
+function buildRecog(){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return null; const r=new SR(); r.lang='zh-CN'; r.continuous=false; r.interimResults=true; return r; }
+function toggleVoice(){
+  const btn=document.getElementById('micBtn'), hint=document.getElementById('micHint'), ta=document.getElementById('taskInput');
+  if(recognizing){ try{recog.stop();}catch(e){} return; }
+  recog=buildRecog();
+  if(!recog){ hint.textContent='当前环境不支持语音，请直接输入'; ta.focus(); return; }
+  const base=ta.value?ta.value+' ':'';
+  recog.onstart=()=>{ recognizing=true; btn.classList.add('live'); hint.textContent='正在聆听…  再次点击结束'; };
+  recog.onresult=(ev)=>{ let txt=''; for(let i=ev.resultIndex;i<ev.results.length;i++) txt+=ev.results[i][0].transcript; ta.value=base+txt; updateSave(); };
+  recog.onerror=(ev)=>{ hint.textContent = ev.error==='not-allowed'?'麦克风未授权，请直接输入':'没听清，请再说一次或手动输入'; };
+  recog.onend=()=>{ recognizing=false; btn.classList.remove('live');
+    const h=document.getElementById('micHint').textContent;
+    if(!h.includes('未授权')&&!h.includes('不支持')) hint.textContent='说完了？可让 AI 判断象限';
+    if(ta.value.trim()) runPredict(); };
+  try{ recog.start(); }catch(e){ hint.textContent='请直接输入'; }
+}
+
+/* ---------- nav / sheet ---------- */
+function showSheet(){ document.getElementById('scrim').classList.add('show'); document.getElementById('taskSheet').classList.add('show'); }
+function hideSheet(){ document.getElementById('scrim').classList.remove('show'); document.getElementById('taskSheet').classList.remove('show'); if(recognizing){ try{recog.stop();}catch(e){} } }
+function switchTab(view){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.view===view));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  const matrix=view==='matrix';
+  document.getElementById('addDock').classList.toggle('hide', !matrix);
+  document.querySelector('.scroll').classList.toggle('dock-pad', matrix);
+  if(view==='prio') renderPrio(); if(view==='abandon') renderAbandon();
+  document.querySelector('.scroll').scrollTo({top:0,behavior:'smooth'});
+}
+function renderAll(){ renderMatrix(); renderPrio(); renderAbandon(); }
+let toastT;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2100); }
+
+/* ---------- wire up ---------- */
+document.querySelectorAll('.tab').forEach(t=> t.onclick=()=>switchTab(t.dataset.view));
+document.getElementById('addBtn').onclick=()=>openTask(null);
+document.getElementById('scrim').onclick=hideSheet;
+document.getElementById('micBtn').onclick=toggleVoice;
+document.getElementById('aiBtn').onclick=runPredict;
+document.getElementById('taskInput').oninput=updateSave;
+document.getElementById('swImp').onchange=syncQuadLive;
+document.getElementById('swUrg').onchange=syncQuadLive;
+document.getElementById('saveBtn').onclick=saveTask;
+document.getElementById('doneBtn').onclick=doneTask;
+document.getElementById('delBtn').onclick=delTask;
+
+renderAll();
+</script>
+</body>
+</html>
